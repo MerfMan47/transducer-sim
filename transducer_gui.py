@@ -224,7 +224,9 @@ class TransducerGUI:
         self.state = AppState()
         self.canvas_w = 980
         self.canvas_h = 760
-        self.pitch = 50.0
+        self.transducer_radius = 13.0
+        # Tangent packing: nearest-neighbor spacing equals one diameter.
+        self.pitch = self.transducer_radius * 2.0
         self.transducers = build_84_hex_like_layout(self.canvas_w * 0.5, self.canvas_h * 0.5, self.pitch)
         self.controller = RealTimeController(self.transducers)
         self.last_frame_us = 0.0
@@ -292,7 +294,6 @@ class TransducerGUI:
             right,
             text=(
                 "- Click or drag on the plot to move the target object.\n"
-                "- Edit custom_decoder_logic() to test new activation ideas.\n"
                 "- Active transducers are orange; inactive are slate.\n"
                 "- GUI refresh rate is not realtime hardware rate."
             ),
@@ -352,7 +353,14 @@ class TransducerGUI:
     def _draw(self) -> None:
         self.canvas.delete("all")
 
-        # Draw guiding circle for radius strategy.
+        # Draw transducers.
+        r = self.transducer_radius
+        for t in self.transducers:
+            fill = "#F97316" if t.active else "#334155"
+            outline = "#FDBA74" if t.active else "#475569"
+            self.canvas.create_oval(t.x - r, t.y - r, t.x + r, t.y + r, fill=fill, outline=outline, width=1)
+
+        # Draw guiding circle after transducers so it remains visible.
         self.canvas.create_oval(
             self.state.object_x - self.state.active_radius,
             self.state.object_y - self.state.active_radius,
@@ -362,13 +370,6 @@ class TransducerGUI:
             width=1,
             dash=(4, 4),
         )
-
-        # Draw transducers.
-        r = 13
-        for t in self.transducers:
-            fill = "#F97316" if t.active else "#334155"
-            outline = "#FDBA74" if t.active else "#475569"
-            self.canvas.create_oval(t.x - r, t.y - r, t.x + r, t.y + r, fill=fill, outline=outline, width=2)
 
         # Draw object location.
         orb_r = 9
